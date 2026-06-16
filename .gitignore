@@ -1,0 +1,34 @@
+# --- Secrets / env ---
+.env
+.env.*
+!.env.example
+*.key
+secret*.txt
+
+# --- Rust / Soroban ---
+target/
+**/target/
+Cargo.lock.bak
+*.wasm
+!**/test-vectors/*.wasm
+
+# --- Noir / Barretenberg ---
+circuits/**/target/
+circuits/**/proofs/
+*.gz
+**/Verifier.toml
+# keep committed VKs/proofs that are intentional test vectors
+!test-vectors/**
+
+# --- Node / dashboard ---
+node_modules/
+npm-debug.log*
+yarn-error.log*
+dist/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,18 @@
+[package]
+name = "verifier"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["lib", "cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+# Depend on the registry crate so the verifier gets its typed client + RootSet for the
+# cross-contract root cross-check. Pulled in as a lib (not cdylib) here.
+registry = { path = "../registry" }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }

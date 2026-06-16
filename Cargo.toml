@@ -1,0 +1,25 @@
+[workspace]
+resolver = "2"
+members = [
+  "contracts/*",
+]
+
+# Pinned on Day 1 (see CLAUDE.md §0). stellar-cli 25.2.0 / soroban-sdk 25.2.0.
+# The on-chain verifier and the off-chain prover MUST agree on Barretenberg version.
+[workspace.dependencies]
+soroban-sdk = "=25.2.0"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
+
+# For more information about this profile see https://soroban.stellar.org/docs/basic-tutorials/logging#cargotoml-profile
+[profile.release-with-logs]
+inherits = "release"
+debug-assertions = true

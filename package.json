@@ -1,0 +1,16 @@
+{
+  "name": "veritas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-knowledge proof-of-reserves for Stellar anchors (Noir + Soroban).",
+  "license": "MIT",
+  "scripts": {
+    "build-tree": "node scripts/build-tree.mjs",
+    "self-test": "node scripts/build-tree.mjs --self-test",
+    "serve": "node scripts/serve.mjs"
+  },
+  "dependencies": {
+    "poseidon-lite": "^0.3.0"
+  }
+}
