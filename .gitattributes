@@ -1,0 +1,11 @@
+# Normalize line endings. Text files are LF in the repo.
+* text=auto eol=lf
+
+# Shell scripts MUST stay LF — they run under WSL/Linux and break with CRLF.
+*.sh text eol=lf
+
+# Binary
+*.wasm binary
+*.gz binary
+*.png binary
+*.ico binary

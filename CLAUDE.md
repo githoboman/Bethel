@@ -16,7 +16,7 @@ Solo-founder hackathon build. Ship a working end-to-end demo over a perfect code
 - **BN254, not BLS12-381.** Noir's default Barretenberg backend proves on BN254. Protocol 26 (Yardstick, mainnet May 6 2026) added native BN254 host functions to Soroban — the cheap, supported path. Do **not** attempt the BLS12-381 Noir backend (Interstellar); it is research-stage and will burn the timeline.
 - **Poseidon for all in-circuit hashing.** Cheap in-circuit, supported on Soroban.
 - **Pin Noir (`noirup`) + stellar-cli versions on Day 1** and record them in the README. Prover and on-chain verifier MUST be built against the same Barretenberg version, or proofs that pass locally fail on-chain.
-- Keep the dashboard a **single self-contained HTML file** (no framework, no build step) — same pattern as SKELA/MOZOflix.
+- The dashboard is a **Next.js 15 app** (App Router + TypeScript + Tailwind) in `client/`. In-browser proving via `@noir-lang/noir_js` + `@aztec/bb.js` (WASM) so reserve numbers never leave the page.
 - Every contract file starts with `#![no_std]`. Rust std is too big for the 128 KiB Soroban contract limit.
 
 ---
@@ -86,10 +86,11 @@ Implements the statement in §2: Merkle membership for reserves + liabilities, p
     4. on success, store `SolvencyAttestation` and emit `SolvencyVerified { issuer, epoch }`.
   - `is_solvent(issuer) -> (bool, epoch)` — public read; the thing any dApp/wallet calls.
 
-**C. Verifier dashboard (single-file HTML)** — `client/index.html`
-- **Anchor mode:** input reserve balances (local only), build the Merkle-sum tree, publish roots via `registry`, run the Noir prover in-browser (`bb.js` / Barretenberg WASM), submit `submit_proof`. Reserve numbers never leave the page.
-- **Public/verifier mode:** enter an `issuer_id`, call `is_solvent`, render a big green **SOLVENT ✓ (as of epoch N)** or red **UNVERIFIED**. This is the demo money-shot.
+**C. Verifier dashboard (Next.js 15, App Router + TS + Tailwind)** — `client/`
+- **Anchor mode** (`/anchor`): input reserve balances (local only), build the Merkle-sum tree, publish roots via `registry`, run the Noir prover in-browser (`@noir-lang/noir_js` + `@aztec/bb.js` WASM), submit `submit_proof`. Reserve numbers never leave the page.
+- **Public/verifier mode** (`/`): enter an `issuer_id`, call `is_solvent`, render a big green **SOLVENT ✓ (as of epoch N)** or red **UNVERIFIED**. This is the demo money-shot.
 - Wallet: Freighter connect + sign, Stellar JS SDK for contract calls.
+- Proving is isolated behind `lib/prover.ts` — stubbed until the circuit compiles (post-WSL), then swap in real bb.js with no UI change.
 
 ---
 
@@ -111,11 +112,13 @@ veritas/
 │   └── verifier/
 │       ├── Cargo.toml
 │       └── src/lib.rs
-├── client/
-│   └── index.html             # single-file: anchor + public verifier modes
+├── client/                    # Next.js 15 app (App Router + TS + Tailwind)
+│   ├── app/                   #   / (public verifier) + /anchor (anchor mode)
+│   ├── lib/                   #   prover.ts (bb.js, stubbed), stellar.ts, tree.ts
+│   └── package.json
 ├── scripts/
-│   ├── build-tree.mjs         # build Merkle-sum tree, emit roots + paths + witness
-│   ├── prove.sh               # nargo prove wrapper
+│   ├── build-tree.mjs         # build Merkle-sum tree, emit roots + witness (Prover.toml)
+│   ├── prove.sh               # nargo execute + bb prove + export VK wrapper
 │   └── deploy-testnet.sh      # build + deploy both contracts
 └── test-vectors/
     └── solvent.json           # known-good (solvent) + insolvent inputs/outputs

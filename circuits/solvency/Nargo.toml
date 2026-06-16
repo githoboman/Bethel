@@ -1,0 +1,9 @@
+[package]
+name = "solvency"
+type = "bin"
+authors = [""]
+# Pin on Day 1 (CLAUDE.md §0). Matches @noir-lang/noir_js@1.0.0-beta.22 used by the
+# in-browser prover, and the bb.js / Barretenberg version the verifier VK is exported from.
+compiler_version = ">=1.0.0-beta.0"
+
+[dependencies]
