@@ -8,6 +8,7 @@
   "scripts": {
     "build-tree": "node scripts/build-tree.mjs",
     "self-test": "node scripts/build-tree.mjs --self-test",
+    "verify-poseidon": "node scripts/verify-poseidon-match.mjs",
     "serve": "node scripts/serve.mjs"
   },
   "dependencies": {

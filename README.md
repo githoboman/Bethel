@@ -117,11 +117,14 @@ npm run dev                  # http://localhost:3000
 - ✅ **Noir circuit** — written (Merkle-sum + range checks + inequality), with KAT-locked
   Poseidon and solvent/insolvent/forgery tests. Hashes via the pinned `noir-lang/poseidon`
   library (the ex-stdlib impl) so it can't drift from the off-chain circomlib Poseidon.
+- ✅ **Poseidon cross-impl match — verified** (`npm run verify-poseidon`). The off-chain
+  `poseidon-lite` hash is byte-identical to Noir's `poseidon::bn254::hash_2`, checked against
+  Noir's *own* committed test vector (`hash_2([1,2]) == 0x115cc0f5…417189a`, from
+  `noir-lang/poseidon` v0.3.0 `src/tests.nr`). This closes the "roots won't agree on-chain"
+  risk **without** needing a Noir install.
 - ⏳ **Circuit compile + on-chain VK** — pending a Linux/WSL prove run; the in-browser prover
-  is stubbed (`client/lib/prover.ts`) behind a stable interface until then.
-  - **First thing to run there:** `nargo test`. The `poseidon_match` gate test asserts the
-    circuit's Poseidon equals the JS Poseidon (`poseidon-lite`). It must pass before any proof
-    is trusted — if it fails, the two hash the same inputs differently and no valid proof exists.
+  is stubbed (`client/lib/prover.ts`) behind a stable interface until then. On that machine,
+  `nargo test` re-confirms `poseidon_match` in-circuit; then `./scripts/prove.sh` exports the VK.
 
 ## License
 
