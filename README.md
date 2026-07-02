@@ -115,9 +115,13 @@ npm run dev                  # http://localhost:3000
 - ✅ **Tree builder** — produces roots + `Prover.toml`; Poseidon known-answer self-test.
 - ✅ **Next.js dashboard** — both routes build clean; wallet + contract calls wired.
 - ✅ **Noir circuit** — written (Merkle-sum + range checks + inequality), with KAT-locked
-  Poseidon and solvent/insolvent/forgery tests.
+  Poseidon and solvent/insolvent/forgery tests. Hashes via the pinned `noir-lang/poseidon`
+  library (the ex-stdlib impl) so it can't drift from the off-chain circomlib Poseidon.
 - ⏳ **Circuit compile + on-chain VK** — pending a Linux/WSL prove run; the in-browser prover
   is stubbed (`client/lib/prover.ts`) behind a stable interface until then.
+  - **First thing to run there:** `nargo test`. The `poseidon_match` gate test asserts the
+    circuit's Poseidon equals the JS Poseidon (`poseidon-lite`). It must pass before any proof
+    is trusted — if it fails, the two hash the same inputs differently and no valid proof exists.
 
 ## License
 

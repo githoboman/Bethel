@@ -8,13 +8,18 @@
 // Public inputs (LOCKED ORDER — must match the Soroban verifier's build_public_inputs):
 //   reserves_root, liabilities_root, epoch, issuer_id
 //
-// Hashing: BN254 Poseidon (circomlib-compatible, `std::hash::poseidon::bn254::hash_2`).
-// This is the SAME Poseidon that poseidon-lite's `poseidon2([a,b])` computes off-chain
-// (scripts/build-tree.mjs). The `poseidon_match` test locks that agreement with the
-// known-answer values printed by `node scripts/build-tree.mjs --self-test`. If you change
-// the hash on one side, that test (and every on-chain proof) breaks — by design.
+// Hashing: BN254 Poseidon via the pinned `noir-lang/poseidon` library (Nargo.toml). This is
+// the implementation that was formerly `std::hash::poseidon::bn254::hash_2`; the fixed-length
+// `hash_2` projects the permutation onto state index 0 — the same coordinate circomlib uses —
+// so it matches poseidon-lite's `poseidon2([a,b])` used off-chain (scripts/build-tree.mjs,
+// client/lib/tree.ts).
+//
+// ⚠️ This equality is ASSERTED, not yet machine-checked on this build (no Linux/WSL run). The
+// `poseidon_match` test below is the gate: run `nargo test` and it must pass before ANY proof
+// is trusted. If it fails, the two Poseidons disagree — fix the hash on one side (do NOT ship).
+// KAT values come from `node scripts/build-tree.mjs --self-test`.
 
-use std::hash::poseidon::bn254::hash_2;
+use poseidon::bn254::hash_2;
 
 global DEPTH: u32 = 8;
 global N_LEAVES: u32 = 256; // 2^DEPTH
@@ -42,10 +47,7 @@ fn merkle_root(leaves: [Field; N_LEAVES]) -> Field {
 // Build one side: range-check each balance, commit each leaf, recompute the root, and
 // return (root, sum). Padding leaves (balance 0) commit to (0, 0) — matching the builder's
 // PAD_BLIND = 0, so the JS and in-circuit roots agree.
-fn build_side<let N: u32>(
-    balances: [Field; N_LEAVES],
-    blinds: [Field; N_LEAVES],
-) -> (Field, Field) {
+fn build_side(balances: [Field; N_LEAVES], blinds: [Field; N_LEAVES]) -> (Field, Field) {
     let mut leaves: [Field; N_LEAVES] = [0; N_LEAVES];
     let mut sum: Field = 0;
     for i in 0..N_LEAVES {
@@ -97,8 +99,11 @@ fn main(
 
 #[test]
 fn poseidon_match() {
-    // Known-answer values from `node scripts/build-tree.mjs --self-test`.
-    // Locks the JS (poseidon-lite) <-> Noir (std bn254 poseidon) agreement.
+    // ⚠️ GATE TEST — must pass before any proof is trusted. If it fails, the off-chain
+    // Poseidon (poseidon-lite `poseidon2`) and this circuit's Poseidon (poseidon::bn254::hash_2)
+    // disagree, every Merkle root differs, and no valid proof can exist. This has NOT been run
+    // on a Linux/WSL machine yet on this build (Windows can't run nargo). Run `nargo test` first.
+    // Known-answer values from `node scripts/build-tree.mjs --self-test`:
     assert(
         hash_2([1, 2])
             == 7853200120776062878684798364095072458815029376092732009249414926327459813530,

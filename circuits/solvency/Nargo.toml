@@ -7,3 +7,9 @@ authors = [""]
 compiler_version = ">=1.0.0-beta.0"
 
 [dependencies]
+# Poseidon is being removed from the Noir stdlib; pin the maintained library that carries
+# the SAME implementation ("formerly in the Noir standard library"). This fixes the exact
+# hash used to prove roots so it can't drift from the off-chain circomlib Poseidon
+# (poseidon-lite) that scripts/build-tree.mjs + client/lib/tree.ts use. The `poseidon_match`
+# test locks that agreement — run `nargo test` before trusting any proof.
+poseidon = { tag = "v0.3.0", git = "https://github.com/noir-lang/poseidon" }
