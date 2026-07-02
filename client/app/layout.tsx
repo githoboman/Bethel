@@ -4,8 +4,20 @@ import type { Metadata } from "next";
 // that globals.css references (--font-geist-sans / --font-geist-mono).
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
+import { Fraunces } from "next/font/google";
 import "./globals.css";
 import { SiteHeader, SiteFooter } from "@/components/site-chrome";
+
+// Serif display for reverent, editorial headings (the "Bethel" feel). next/font/google
+// downloads + self-hosts this at build time, so runtime is still offline. If a build ever
+// fails fetching it, retry — it caches after the first success.
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
+  subsets: ["latin"],
+  display: "swap",
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
+});
 
 export const metadata: Metadata = {
   title: "Veritas — Proof of Reserves",
@@ -21,7 +33,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
+      className={`${GeistSans.variable} ${GeistMono.variable} ${fraunces.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
         <SiteHeader />

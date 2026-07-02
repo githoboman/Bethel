@@ -88,14 +88,16 @@ export default function AnchorPage() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-12">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Anchor console</h1>
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">
+          Anchor console
+        </h1>
         <p className="text-sm text-muted">
           Prove your reserves cover your liabilities — without publishing a single balance.
         </p>
       </header>
 
       {/* Wallet */}
-      <div className="flex items-center justify-between rounded-xl border border-line bg-surface p-4 shadow-sm">
+      <div className="flex items-center justify-between rounded-xl border border-line bg-surface/70 p-4 shadow-lg shadow-black/20">
         <div className="text-sm">
           <p className="font-medium text-foreground">Issuer wallet</p>
           {address ? (
@@ -105,13 +107,13 @@ export default function AnchorPage() {
           )}
         </div>
         {address ? (
-          <span className="flex items-center gap-1.5 rounded-full bg-positive-bg px-3 py-1 text-xs font-medium text-positive">
+          <span className="flex items-center gap-1.5 rounded-full bg-positive-bg px-3 py-1 text-xs font-medium text-positive ring-1 ring-positive/30">
             <span className="h-1.5 w-1.5 rounded-full bg-positive" /> Connected
           </span>
         ) : (
           <button
             onClick={connect}
-            className="shrink-0 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg shadow-sm hover:opacity-90"
+            className="shrink-0 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg shadow-[0_8px_22px_-10px_rgba(212,175,55,0.9)] transition hover:brightness-110"
           >
             Connect Freighter
           </button>
@@ -127,7 +129,7 @@ export default function AnchorPage() {
               onChange={(e) => setReservesInput(e.target.value)}
               rows={2}
               spellCheck={false}
-              className="w-full rounded-lg border border-line bg-background px-3 py-2 font-mono text-sm text-foreground outline-none focus:border-accent"
+              className="w-full rounded-lg border border-line bg-background px-3 py-2 font-mono text-sm text-foreground outline-none transition focus:border-accent"
             />
           </Field>
           <Field label="Liability balances">
@@ -136,7 +138,7 @@ export default function AnchorPage() {
               onChange={(e) => setLiabilitiesInput(e.target.value)}
               rows={2}
               spellCheck={false}
-              className="w-full rounded-lg border border-line bg-background px-3 py-2 font-mono text-sm text-foreground outline-none focus:border-accent"
+              className="w-full rounded-lg border border-line bg-background px-3 py-2 font-mono text-sm text-foreground outline-none transition focus:border-accent"
             />
           </Field>
           <div className="flex items-end justify-between gap-4">
@@ -144,12 +146,12 @@ export default function AnchorPage() {
               <input
                 value={epoch}
                 onChange={(e) => setEpoch(e.target.value)}
-                className="w-28 rounded-lg border border-line bg-background px-3 py-2 font-mono text-sm text-foreground outline-none focus:border-accent"
+                className="w-28 rounded-lg border border-line bg-background px-3 py-2 font-mono text-sm text-foreground outline-none transition focus:border-accent"
               />
             </Field>
             <button
               onClick={buildLocal}
-              className="rounded-lg border border-accent px-4 py-2 text-sm font-semibold text-accent hover:bg-accent hover:text-accent-fg"
+              className="rounded-lg border border-accent/60 px-4 py-2 text-sm font-semibold text-accent transition hover:bg-accent hover:text-accent-fg"
             >
               Build Merkle-sum tree
             </button>
@@ -173,8 +175,8 @@ export default function AnchorPage() {
             <span
               className={
                 inputs.solvent
-                  ? "rounded-full bg-positive-bg px-3 py-1 text-xs font-semibold text-positive"
-                  : "rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-negative"
+                  ? "rounded-full bg-positive-bg px-3 py-1 text-xs font-semibold text-positive ring-1 ring-positive/30"
+                  : "rounded-full bg-negative-bg px-3 py-1 text-xs font-semibold text-negative ring-1 ring-negative/30"
               }
             >
               {inputs.solvent ? "Solvent — provable" : "Insolvent — unprovable"}
@@ -192,17 +194,17 @@ export default function AnchorPage() {
           <button
             onClick={runFlow}
             disabled={busy || !contractsConfigured() || !inputs.solvent}
-            className="rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-accent-fg shadow-sm hover:opacity-90 disabled:opacity-40"
+            className="rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-accent-fg shadow-[0_10px_30px_-12px_rgba(212,175,55,0.9)] transition hover:brightness-110 disabled:opacity-40 disabled:shadow-none"
           >
             {busy ? "Running…" : "Run attestation flow"}
           </button>
           {!contractsConfigured() && (
-            <p className="mt-2 text-xs text-amber-600">
+            <p className="mt-2 text-xs text-warning">
               Contracts not configured — set the <code className="font-mono">NEXT_PUBLIC_*_CONTRACT_ID</code> vars after deploy.
             </p>
           )}
           {!PROVER_READY && (
-            <p className="mt-2 text-xs text-amber-600">
+            <p className="mt-2 text-xs text-warning">
               The in-browser prover is stubbed until the circuit is compiled — roots publish, but
               proof submission reports the prover is not yet wired.
             </p>
@@ -226,9 +228,9 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
+    <section className="rounded-2xl border border-line bg-surface/70 p-5 shadow-lg shadow-black/20 backdrop-blur">
       <div className="mb-4 flex items-start gap-3">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-fg">
+        <span className="font-display flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-fg">
           {step}
         </span>
         <div>
@@ -254,7 +256,7 @@ function KV({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex gap-3 bg-surface px-3 py-2">
       <span className="w-32 shrink-0 font-mono text-muted">{k}</span>
-      <span className="break-all font-mono text-foreground">{v}</span>
+      <span className="break-all font-mono text-foreground/90">{v}</span>
     </div>
   );
 }
@@ -286,7 +288,7 @@ function StepList({ steps }: { steps: Step[] }) {
 function StepIcon({ status }: { status: Step["status"] }) {
   if (status === "done")
     return (
-      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-positive text-[11px] text-white">
+      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-positive text-[11px] text-positive-fg">
         ✓
       </span>
     );

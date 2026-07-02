@@ -1,40 +1,91 @@
 @import "tailwindcss";
 
 :root {
-  /* Institutional light palette */
-  --background: #f6f7f9;
-  --surface: #ffffff;
-  --foreground: #0f172a; /* slate-900 */
-  --muted: #64748b; /* slate-500 */
-  --border: #e2e8f0; /* slate-200 */
-  --accent: #1e3a8a; /* navy-800 */
-  --accent-fg: #ffffff;
-  --positive: #047857; /* emerald-700 */
-  --positive-bg: #ecfdf5;
-  --negative: #b91c1c; /* red-700 */
+  /* --- Bethel: dark, sacred, premium --- */
+  --background: #0b0f1e; /* near-black indigo — "house of God" midnight */
+  --surface: #12172b; /* raised panel */
+  --surface-2: #171d36; /* hovered / nested panel */
+  --foreground: #f5f0e6; /* warm ivory */
+  --muted: #9aa3bf; /* muted slate-lavender */
+  --border: #262d47; /* thin cool border */
+  --border-gold: #6b571f; /* dim gold hairline */
+
+  --accent: #d4af37; /* gold */
+  --accent-fg: #0b0f1e; /* ink on gold */
+  --accent-soft: #1c2036; /* gold-tinted dark for soft fills */
+
+  --positive: #34d399; /* emerald-400, glows on dark */
+  --positive-fg: #052e22;
+  --positive-bg: #0e2a24;
+  --negative: #f87171; /* red-400 */
+  --negative-bg: #2a1414;
+  --warning: #fbbf24; /* amber-400 */
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-line: var(--border);
+  --color-line-gold: var(--border-gold);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
   --color-positive: var(--positive);
+  --color-positive-fg: var(--positive-fg);
   --color-positive-bg: var(--positive-bg);
   --color-negative: var(--negative);
+  --color-negative-bg: var(--negative-bg);
+  --color-warning: var(--warning);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-fraunces);
 }
 
 body {
   background-color: var(--background);
-  /* faint dotted grid — quiet, technical */
-  background-image: radial-gradient(circle at 1px 1px, rgba(15, 23, 42, 0.04) 1px, transparent 0);
-  background-size: 22px 22px;
+  /* twin quiet glows — a warm gold high above, a cool depth below */
+  background-image:
+    radial-gradient(60rem 40rem at 50% -10%, rgba(212, 175, 55, 0.08), transparent 60%),
+    radial-gradient(50rem 40rem at 50% 120%, rgba(56, 68, 120, 0.16), transparent 60%),
+    radial-gradient(circle at 1px 1px, rgba(245, 240, 230, 0.03) 1px, transparent 0);
+  background-size:
+    100% 100%,
+    100% 100%,
+    24px 24px;
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Serif display for headings — reverent, editorial. */
+.font-display {
+  font-family: var(--font-fraunces), ui-serif, Georgia, serif;
+  font-optical-sizing: auto;
+}
+
+/* Gold hairline + faint glow for the sacred/premium card edges. */
+.ring-gold {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent),
+    0 24px 60px -30px rgba(212, 175, 55, 0.35);
+}
+
+/* Emerald glow for the SOLVENT money-shot. */
+.glow-positive {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--positive) 30%, transparent),
+    0 24px 70px -28px rgba(52, 211, 153, 0.4);
+}
+
+/* Subtle gold text-shimmer for the wordmark / key numerals. */
+.text-gold-gradient {
+  background: linear-gradient(180deg, #f4e3a1 0%, #d4af37 55%, #a9832a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
