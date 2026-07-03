@@ -13,6 +13,10 @@ soroban-sdk = { workspace = true }
 # Depend on the registry crate so the verifier gets its typed client + RootSet for the
 # cross-contract root cross-check. Pulled in as a lib (not cdylib) here.
 registry = { path = "../registry" }
+# The official Noir-on-Stellar UltraHonk verification engine (vendored). We call its
+# `UltraHonkVerifier::verify` for the actual ZK check; our contract adds the registry
+# cross-check, epoch freshness, and attestation on top.
+ultrahonk_soroban_verifier = { path = "../ultrahonk-soroban-verifier" }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }

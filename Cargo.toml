@@ -4,10 +4,11 @@ members = [
   "contracts/*",
 ]
 
-# Pinned on Day 1 (see CLAUDE.md §0). stellar-cli 25.2.0 / soroban-sdk 25.2.0.
-# The on-chain verifier and the off-chain prover MUST agree on Barretenberg version.
+# Pinned to the 26.x line: the UltraHonk verifier engine (rs-soroban-ultrahonk) needs the
+# BN254 `g1_msm` host function added in soroban-sdk 26.x. stellar-cli must also be 26.x.
+# The on-chain verifier and the off-chain prover MUST agree on Barretenberg version (0.87.0).
 [workspace.dependencies]
-soroban-sdk = "=25.2.0"
+soroban-sdk = "=26.0.1"
 
 [profile.release]
 opt-level = "z"

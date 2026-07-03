@@ -1,0 +1,20 @@
+[package]
+name = "ultrahonk_soroban_verifier"
+version = "0.1.0"
+edition = "2021"
+
+license     = "MIT"
+description = "Rust verifier for UltraHonk proofs"
+# VENDORED into Veritas from https://github.com/yugocabrio/rs-soroban-ultrahonk
+# (the official Noir-on-Stellar UltraHonk verifier). Kept as a path crate so the build is
+# self-contained and offline. Upstream's own test harness (ultrahonk-test-utils) is NOT
+# vendored; the crate is used here purely as a verification library.
+repository  = "https://github.com/yugocabrio/rs-soroban-ultrahonk"
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[features]
+default = []
+std = []
+trace = []

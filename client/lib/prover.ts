@@ -1,25 +1,29 @@
 // In-browser Noir prover — ISOLATED so the rest of the app doesn't depend on bb.js.
 //
 // STATUS: stubbed. The real implementation (commented at the bottom) loads the compiled
-// circuit JSON + @noir-lang/noir_js + @aztec/bb.js, generates a witness from ProofInputs,
-// proves on BN254, and returns the proof in the exact byte layout the Soroban verifier's
-// `Proof { a:[u8;64], b:[u8;128], c:[u8;64] }` expects. Swapping the stub for the real one
-// requires NO change to callers — they always get a `SolvencyProof`.
+// circuit JSON + @noir-lang/noir_js + @aztec/bb.js (UltraHonkBackend), generates a witness
+// from ProofInputs, produces an UltraHonk proof on BN254, and returns the two byte blobs the
+// Soroban verifier's `submit_proof(proof_bytes: Bytes, ...)` expects. Swapping the stub for
+// the real one requires NO change to callers — they always get a `SolvencyProof`.
 //
-// Until the circuit compiles under WSL (Phase 1/2), `generateProof` throws a clear,
-// user-facing "prover not yet wired" error so the UI degrades honestly rather than faking
-// a green check.
+// Proof system: Noir → **UltraHonk** (verified on-chain by the vendored
+// ultrahonk_soroban_verifier). This is the official Noir-on-Stellar path — NOT Groth16.
+// Toolchain must match the verifier engine: Noir 1.0.0-beta.9 + Barretenberg 0.87.0.
+//
+// Until the circuit compiles under WSL, `generateProof` throws a clear, user-facing
+// "prover not yet wired" error so the UI degrades honestly rather than faking a green check.
 
 import type { ProofInputs } from "./tree";
 
-/** Groth16 proof points in the verifier contract's uncompressed BN254 encoding. */
+/**
+ * An UltraHonk solvency proof, as the two `Bytes` arguments the verifier contract takes:
+ * - `proof`: the raw UltraHonk proof (PROOF_FIELDS=456 × 32 = 14,592 bytes).
+ * - `publicInputs`: the public inputs concatenated as 32-byte big-endian field elements,
+ *   in the LOCKED order [reserves_root, liabilities_root, epoch, issuer_id].
+ */
 export interface SolvencyProof {
-  /** G1 point A — 64 bytes (be(X)||be(Y)). */
-  a: Uint8Array;
-  /** G2 point B — 128 bytes. */
-  b: Uint8Array;
-  /** G1 point C — 64 bytes. */
-  c: Uint8Array;
+  proof: Uint8Array;
+  publicInputs: Uint8Array;
 }
 
 export class ProverNotReadyError extends Error {
@@ -52,13 +56,39 @@ export async function generateProof(inputs: ProofInputs): Promise<SolvencyProof>
 /** Whether the real prover is available (lets the UI show a banner instead of erroring late). */
 export const PROVER_READY = false;
 
+/** Encode a field element as 32 big-endian bytes (matches the contract's public-input layout). */
+export function fieldToBytes32BE(x: bigint): Uint8Array {
+  const out = new Uint8Array(32);
+  let v = x;
+  for (let i = 31; i >= 0; i--) {
+    out[i] = Number(v & 0xffn);
+    v >>= 8n;
+  }
+  return out;
+}
+
+/** Concatenate the public inputs in the LOCKED order into one 32*N byte blob. */
+export function packPublicInputs(inputs: ProofInputs): Uint8Array {
+  const parts = [
+    fieldToBytes32BE(inputs.reserves.root),
+    fieldToBytes32BE(inputs.liabilities.root),
+    fieldToBytes32BE(inputs.epoch),
+    fieldToBytes32BE(inputs.issuerId),
+  ];
+  const out = new Uint8Array(parts.length * 32);
+  parts.forEach((p, i) => out.set(p, i * 32));
+  return out;
+}
+
 /* ------------------------------------------------------------------------------------
- * REAL IMPLEMENTATION (enable after `nargo compile` produces target/solvency.json and a
- * VK is exported). Kept here so the wiring is one uncomment away.
+ * REAL IMPLEMENTATION (enable after `nargo compile` produces target/solvency.json and the
+ * VK is exported with bb 0.87.0). Kept here so the wiring is one uncomment away.
  *
  * import { Noir } from "@noir-lang/noir_js";
  * import { UltraHonkBackend } from "@aztec/bb.js";
  * import circuit from "@/circuit/solvency.json"; // copied from circuits/solvency/target
+ *
+ * const toHex32 = (x: bigint) => "0x" + x.toString(16).padStart(64, "0");
  *
  * export async function generateProof(inputs: ProofInputs): Promise<SolvencyProof> {
  *   if (!inputs.solvent) throw new Error("reserves < liabilities is unprovable");
@@ -75,7 +105,9 @@ export const PROVER_READY = false;
  *     liabilities_blinds: inputs.liabilities.blinds.map((b) => b.toString()),
  *   };
  *   const { witness } = await noir.execute(witnessInput);
- *   const proof = await backend.generateProof(witness);
- *   return splitProofPoints(proof.proof); // slice into a(64) / b(128) / c(64)
+ *   // keccak flavor matches the on-chain transcript hashing used by the verifier engine.
+ *   const { proof } = await backend.generateProof(witness, { keccak: true });
+ *   // We rebuild publicInputs ourselves (locked order) rather than trust bb's ordering.
+ *   return { proof, publicInputs: packPublicInputs(inputs) };
  * }
  * ----------------------------------------------------------------------------------- */

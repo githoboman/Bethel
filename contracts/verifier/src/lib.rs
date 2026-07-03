@@ -1,7 +1,8 @@
 #![no_std]
 //! Veritas — Verifier contract.
 //!
-//! Verifies a Groth16 solvency proof on BN254 (Soroban Protocol 26 host functions),
+//! Verifies a Noir **UltraHonk** solvency proof on BN254 using the vendored
+//! `ultrahonk_soroban_verifier` engine (the official Noir-on-Stellar verifier), then
 //! cross-checks the proof's public roots against the issuer's published roots in the
 //! `registry`, enforces epoch freshness, and records a `SolvencyAttestation`. See
 //! CLAUDE.md §3B.
@@ -9,16 +10,15 @@
 //! The verifying key is written once at init and then frozen — it cannot be swapped,
 //! so the meaning of "valid proof" is fixed for the life of the contract.
 
-mod groth16;
-
-use groth16::{Proof, VerifyingKey};
 use soroban_sdk::{
-    contract, contracterror, contractimpl, contracttype, Address, BytesN, Env, Symbol, Vec, U256,
+    contract, contracterror, contractimpl, contracttype, Address, Bytes, BytesN, Env, Symbol, U256,
 };
+use ultrahonk_soroban_verifier::UltraHonkVerifier;
 
-/// PUBLIC-INPUT ORDER — LOCKED. The circuit exposes exactly these, in this order.
-/// The on-chain `pub[]` vector MUST match the circuit's, or a locally-valid proof fails
-/// here (CLAUDE.md §7, the #1 gotcha). Order:
+/// PUBLIC-INPUT ORDER — LOCKED. The Noir circuit exposes exactly these, in this order, and
+/// UltraHonk serializes each as a 32-byte big-endian field element. The `public_inputs`
+/// Bytes we hand the engine MUST be the concatenation in this order, or a locally-valid
+/// proof fails here (CLAUDE.md §7, the #1 gotcha):
 ///   0: reserves_root
 ///   1: liabilities_root
 ///   2: epoch
@@ -34,7 +34,7 @@ pub struct SolvencyAttestation {
 
 #[contracttype]
 enum DataKey {
-    /// The frozen verifying key (set once at init).
+    /// The frozen UltraHonk verifying key bytes (set once at init).
     Vk,
     /// The registry contract this verifier cross-checks roots against (set at init).
     Registry,
@@ -50,9 +50,9 @@ pub enum Error {
     AlreadyInitialized = 1,
     /// A read/op happened before init().
     NotInitialized = 2,
-    /// vk.ic length did not match N_PUBLIC_INPUTS + 1.
-    BadVkShape = 3,
-    /// The BN254 pairing check failed — proof is invalid.
+    /// VK bytes were empty / failed to parse as an UltraHonk VK.
+    BadVk = 3,
+    /// The UltraHonk verification failed — proof is invalid.
     InvalidProof = 4,
     /// Proof's roots do not match the issuer's published roots in the registry.
     RootMismatch = 5,
@@ -69,15 +69,15 @@ pub struct Verifier;
 
 #[contractimpl]
 impl Verifier {
-    /// Initialize once: freeze the verifying key and bind to a registry contract.
-    pub fn init(env: Env, vk: VerifyingKey, registry: Address) -> Result<(), Error> {
+    /// Initialize once: freeze the UltraHonk verifying key and bind to a registry contract.
+    /// The VK bytes are validated by parsing them, so an empty/malformed VK is rejected here.
+    pub fn init(env: Env, vk_bytes: Bytes, registry: Address) -> Result<(), Error> {
         if env.storage().instance().has(&DataKey::Vk) {
             return Err(Error::AlreadyInitialized);
         }
-        if vk.ic.len() != N_PUBLIC_INPUTS + 1 {
-            return Err(Error::BadVkShape);
-        }
-        env.storage().instance().set(&DataKey::Vk, &vk);
+        // Validate by attempting to load it as an UltraHonk VK.
+        UltraHonkVerifier::new(&env, &vk_bytes).map_err(|_| Error::BadVk)?;
+        env.storage().instance().set(&DataKey::Vk, &vk_bytes);
         env.storage().instance().set(&DataKey::Registry, &registry);
         Ok(())
     }
@@ -87,7 +87,7 @@ impl Verifier {
     /// Steps (all must pass):
     ///   1. roots/epoch in the proof match the issuer's published roots in the registry,
     ///   2. epoch is strictly newer than the issuer's last attestation (anti-replay),
-    ///   3. the BN254 Groth16 pairing check holds for public inputs
+    ///   3. the UltraHonk verification holds for public inputs
     ///      [reserves_root, liabilities_root, epoch, issuer_id].
     ///
     /// `issuer` authorizes the submission (proofs are not anonymous submissions; the
@@ -95,14 +95,14 @@ impl Verifier {
     pub fn submit_proof(
         env: Env,
         issuer: Address,
-        proof: Proof,
+        proof_bytes: Bytes,
         reserves_root: BytesN<32>,
         liabilities_root: BytesN<32>,
         epoch: u64,
     ) -> Result<(), Error> {
         issuer.require_auth();
 
-        let vk: VerifyingKey = env
+        let vk_bytes: Bytes = env
             .storage()
             .instance()
             .get(&DataKey::Vk)
@@ -139,7 +139,8 @@ impl Verifier {
             }
         }
 
-        // (3) The actual ZK check. Build public inputs in the LOCKED order.
+        // (3) The actual ZK check. Build public inputs (concatenated 32-byte BE field
+        // elements) in the LOCKED order, then run the UltraHonk verifier.
         let public_inputs = build_public_inputs(
             &env,
             &reserves_root,
@@ -147,9 +148,10 @@ impl Verifier {
             epoch,
             &issuer,
         );
-        if !groth16::verify(&env, &vk, &proof, &public_inputs) {
-            return Err(Error::InvalidProof);
-        }
+        let verifier = UltraHonkVerifier::new(&env, &vk_bytes).map_err(|_| Error::BadVk)?;
+        verifier
+            .verify(&env, &proof_bytes, &public_inputs)
+            .map_err(|_| Error::InvalidProof)?;
 
         // Success: record attestation + emit event.
         let attestation = SolvencyAttestation {
@@ -160,10 +162,7 @@ impl Verifier {
             .persistent()
             .set(&DataKey::Attestation(issuer.clone()), &attestation);
 
-        env.events().publish(
-            (Symbol::new(&env, "solvent"), issuer),
-            epoch,
-        );
+        env.events().publish((Symbol::new(&env, "solvent"), issuer), epoch);
 
         Ok(())
     }
@@ -187,13 +186,22 @@ impl Verifier {
             .persistent()
             .get::<DataKey, SolvencyAttestation>(&DataKey::Attestation(issuer))
     }
+
+    /// The stored UltraHonk VK bytes, for auditability (callers verify it matches the circuit).
+    pub fn vk_bytes(env: Env) -> Result<Bytes, Error> {
+        env.storage()
+            .instance()
+            .get(&DataKey::Vk)
+            .ok_or(Error::NotInitialized)
+    }
 }
 
-/// Derive the ordered public-input scalars the circuit was proven against.
+/// Derive the ordered public-input bytes the circuit was proven against: the concatenation
+/// of each public input as a 32-byte big-endian field element.
 ///
 /// LOCKED ORDER (see N_PUBLIC_INPUTS): [reserves_root, liabilities_root, epoch, issuer_id].
-/// - roots are 32-byte Poseidon (BN254) outputs, already < field modulus -> U256 big-endian.
-/// - epoch is a u64 widened to U256.
+/// - roots are 32-byte Poseidon (BN254) outputs, already < field modulus.
+/// - epoch is a u64 -> U256 -> 32-byte BE.
 /// - issuer_id is the field-element id of the Stellar address (see `issuer_field_id`).
 fn build_public_inputs(
     env: &Env,
@@ -201,27 +209,33 @@ fn build_public_inputs(
     liabilities_root: &BytesN<32>,
     epoch: u64,
     issuer: &Address,
-) -> Vec<U256> {
-    let mut v = Vec::new(env);
-    v.push_back(U256::from_be_bytes(env, &reserves_root.clone().into()));
-    v.push_back(U256::from_be_bytes(env, &liabilities_root.clone().into()));
-    v.push_back(U256::from_u32(env, 0).add(&U256::from_u128(env, epoch as u128)));
-    v.push_back(issuer_field_id(env, issuer));
-    v
+) -> Bytes {
+    let mut out = Bytes::new(env);
+    out.append(&Bytes::from(reserves_root.clone()));
+    out.append(&Bytes::from(liabilities_root.clone()));
+    out.append(&u256_to_bytes32(env, &U256::from_u32(env, 0).add(&U256::from_u128(env, epoch as u128))));
+    out.append(&u256_to_bytes32(env, &issuer_field_id(env, issuer)));
+    debug_assert_eq!(out.len(), 32 * N_PUBLIC_INPUTS);
+    out
+}
+
+fn u256_to_bytes32(env: &Env, x: &U256) -> Bytes {
+    let bn: BytesN<32> = x.to_be_bytes().try_into().unwrap();
+    Bytes::from(bn)
 }
 
 /// Map a Stellar `Address` to a single BN254 field element used as the circuit's
 /// `issuer_id` public input. We hash the address's XDR bytes with keccak256 and reduce
 /// by masking to 31 bytes (248 bits), which is unconditionally below the BN254 scalar
-/// modulus (~254 bits) — so it is a valid `Fr` with no modular bias to reason about.
-/// The dashboard derives the SAME id off-chain when generating the witness.
+/// modulus (~254 bits) — so it is a valid field element with no modular bias to reason
+/// about. The dashboard derives the SAME id off-chain when generating the witness.
 fn issuer_field_id(env: &Env, issuer: &Address) -> U256 {
     use soroban_sdk::xdr::ToXdr;
     let bytes = issuer.clone().to_xdr(env);
     let h = env.crypto().keccak256(&bytes);
     let mut arr = h.to_array();
     arr[0] = 0; // mask top byte -> guaranteed < 2^248 < r
-    U256::from_be_bytes(env, &BytesN::from_array(env, &arr).into())
+    U256::from_be_bytes(env, &Bytes::from_array(env, &arr))
 }
 
 mod test;

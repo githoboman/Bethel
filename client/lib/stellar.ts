@@ -144,21 +144,10 @@ function fieldToBytes32(x: bigint): xdr.ScVal {
 }
 
 function proofToScVal(p: SolvencyProof): xdr.ScVal {
-  // Matches the verifier's #[contracttype] Proof { a: BytesN<64>, b: BytesN<128>, c: BytesN<64> }.
-  return nativeToScVal(
-    {
-      a: Buffer.from(p.a),
-      b: Buffer.from(p.b),
-      c: Buffer.from(p.c),
-    },
-    {
-      type: {
-        a: ["symbol", "bytes"],
-        b: ["symbol", "bytes"],
-        c: ["symbol", "bytes"],
-      },
-    },
-  );
+  // The verifier takes the raw UltraHonk proof as a single `Bytes` (PROOF_BYTES = 14,592).
+  // The contract rebuilds the public inputs itself from (roots, epoch, issuer) in the locked
+  // order, so we do NOT send p.publicInputs here — the on-chain ordering stays authoritative.
+  return xdr.ScVal.scvBytes(Buffer.from(p.proof));
 }
 
 // --- public API: registry -------------------------------------------------------------
@@ -186,6 +175,7 @@ export async function submitProof(
   liabilitiesRoot: bigint,
   epoch: bigint,
 ): Promise<string> {
+  // submit_proof(issuer, proof_bytes, reserves_root, liabilities_root, epoch)
   return invokeContract(CONTRACTS.verifier, "submit_proof", [
     new Address(issuer).toScVal(),
     proofToScVal(proof),
