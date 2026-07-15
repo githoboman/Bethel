@@ -2,9 +2,11 @@
 name = "solvency"
 type = "bin"
 authors = [""]
-# Pin on Day 1 (CLAUDE.md §0). Matches @noir-lang/noir_js@1.0.0-beta.22 used by the
-# in-browser prover, and the bb.js / Barretenberg version the verifier VK is exported from.
-compiler_version = ">=1.0.0-beta.0"
+# Pinned to match the on-chain UltraHonk verifier engine (rs-soroban-ultrahonk):
+# Noir 1.0.0-beta.9 + Barretenberg 0.87.0. The prover (bb) and the on-chain VK MUST share
+# the bb version, or a locally-valid proof fails to verify on Stellar. Use exactly:
+#   noirup --version 1.0.0-beta.9   &&   bbup --version 0.87.0
+compiler_version = ">=1.0.0-beta.9"
 
 [dependencies]
 # Poseidon is being removed from the Noir stdlib; pin the maintained library that carries

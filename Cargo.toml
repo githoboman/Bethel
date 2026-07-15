@@ -3,6 +3,14 @@ resolver = "2"
 members = [
   "contracts/*",
 ]
+# The vendored UltraHonk engine is a *dependency* of `verifier`, not something we test or
+# deploy directly. Its upstream tests need fixture artifacts + a test-utils crate we did not
+# vendor, so exclude it from the default set: `cargo build` / `cargo test` at the workspace
+# root skip it, while `verifier` still links it. Build it explicitly with `-p` if needed.
+default-members = [
+  "contracts/registry",
+  "contracts/verifier",
+]
 
 # Pinned to the 26.x line: the UltraHonk verifier engine (rs-soroban-ultrahonk) needs the
 # BN254 `g1_msm` host function added in soroban-sdk 26.x. stellar-cli must also be 26.x.

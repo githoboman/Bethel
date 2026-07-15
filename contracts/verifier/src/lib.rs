@@ -213,13 +213,14 @@ fn build_public_inputs(
     let mut out = Bytes::new(env);
     out.append(&Bytes::from(reserves_root.clone()));
     out.append(&Bytes::from(liabilities_root.clone()));
-    out.append(&u256_to_bytes32(env, &U256::from_u32(env, 0).add(&U256::from_u128(env, epoch as u128))));
-    out.append(&u256_to_bytes32(env, &issuer_field_id(env, issuer)));
+    let epoch_u256 = U256::from_u32(env, 0).add(&U256::from_u128(env, epoch as u128));
+    out.append(&u256_to_bytes32(&epoch_u256));
+    out.append(&u256_to_bytes32(&issuer_field_id(env, issuer)));
     debug_assert_eq!(out.len(), 32 * N_PUBLIC_INPUTS);
     out
 }
 
-fn u256_to_bytes32(env: &Env, x: &U256) -> Bytes {
+fn u256_to_bytes32(x: &U256) -> Bytes {
     let bn: BytesN<32> = x.to_be_bytes().try_into().unwrap();
     Bytes::from(bn)
 }
